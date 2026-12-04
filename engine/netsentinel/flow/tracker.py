@@ -1,12 +1,13 @@
 """5-tuple flow tracking with per-flow statistical features."""
 
-from collections import deque
-from dataclasses import dataclass, field
 import math
 import time
+from collections import deque
+from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from netsentinel.parsers.packet import ParsedPacket
+
 from .tcp_state import TCPConnectionStateMachine, TCPState
 
 
@@ -223,8 +224,8 @@ class FlowTracker:
             if pkt.tcp.urg:
                 flow.urg_count += 1
 
-            ckey = canonical_conn_key(src_ip, src_port, dst_ip, dst_port, "TCP")
-            conn = self.tcp_connections.get(ckey)
+            conn_key = canonical_conn_key(src_ip, src_port, dst_ip, dst_port, "TCP")
+            conn = self.tcp_connections.get(conn_key)
             if conn is None:
                 conn = TCPConnectionStateMachine(
                     initiator_ip=src_ip,
@@ -234,7 +235,7 @@ class FlowTracker:
                     created_at=ts,
                     last_updated=ts,
                 )
-                self.tcp_connections[ckey] = conn
+                self.tcp_connections[conn_key] = conn
             flow.tcp_state = conn.update(src_ip, pkt.tcp, ts)
 
         return flow
@@ -257,8 +258,8 @@ class FlowTracker:
             for k, v in self.tcp_connections.items()
             if (ts - v.last_updated) > self.flow_timeout
         ]
-        for k in expired_conns:
-            del self.tcp_connections[k]
+        for ck in expired_conns:
+            del self.tcp_connections[ck]
 
         return len(expired_flows)
 

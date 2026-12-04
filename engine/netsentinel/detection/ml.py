@@ -5,8 +5,8 @@ trained on real CIC-IDS2017 MachineLearningCVE CSVs with strict day-based splitt
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import time
+from pathlib import Path
 
 import joblib
 import numpy as np
@@ -216,7 +216,7 @@ def train_and_evaluate_models(
     )
     macro_f1 = float(np.mean(f1_cls))
     cm = confusion_matrix(y_test, y_pred, labels=[0, 1])
-    tn, fp, fn, tp = cm.ravel()
+    tn, fp, _fn, _tp = cm.ravel()
     fpr = float(fp / max(fp + tn, 1))
 
     # Per-unseen-attack-type recall breakdown on Thu-Fri
@@ -227,7 +227,7 @@ def train_and_evaluate_models(
         idx_mask = (test_df["Label"] == raw_label).to_numpy()
         preds_sub = y_pred[idx_mask]
         detected = int((preds_sub == 1).sum())
-        total = int(len(preds_sub))
+        total = len(preds_sub)
         unseen_breakdown[raw_label] = {
             "total": total,
             "detected": detected,
@@ -256,8 +256,8 @@ def train_and_evaluate_models(
     metrics = {
         "dataset": "CIC-IDS2017 MachineLearningCVE (Mon-Wed Train / Thu-Fri Test)",
         "split_strategy": "Temporal day-based split (no random split, duplicates & identifiers removed)",
-        "train_samples": int(len(X_train)),
-        "test_samples": int(len(X_test)),
+        "train_samples": len(X_train),
+        "test_samples": len(X_test),
         "classes": CLASS_LABELS,
         "random_forest": {
             "accuracy": round(acc, 4),

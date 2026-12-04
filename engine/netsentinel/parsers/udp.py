@@ -1,7 +1,7 @@
 """UDP raw-byte parser."""
 
-from dataclasses import dataclass
 import struct
+from dataclasses import dataclass
 
 
 @dataclass(slots=True, frozen=True)

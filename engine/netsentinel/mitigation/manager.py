@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import time
+from dataclasses import dataclass
 
 from netsentinel.config import settings
 from netsentinel.detection.models import Alert, Severity
@@ -47,13 +47,13 @@ class MitigationManager:
         self,
         backend: FirewallBackend | None = None,
         auto_block_enabled: bool = settings.auto_block_enabled,
-        min_severity: Severity = Severity(settings.auto_block_min_severity),
+        min_severity: Severity | None = None,
         default_ttl_seconds: int = settings.auto_block_ttl_seconds,
         protected_ips: set[str] | None = None,
     ) -> None:
         self.backend = backend or detect_firewall_backend(settings.firewall_backend)
         self.auto_block_enabled = auto_block_enabled
-        self.min_severity = min_severity
+        self.min_severity = min_severity or Severity(settings.auto_block_min_severity)
         self.default_ttl_seconds = default_ttl_seconds
         if protected_ips is not None:
             self.protected_ips = protected_ips

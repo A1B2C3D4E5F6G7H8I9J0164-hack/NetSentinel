@@ -1,6 +1,7 @@
 """Unit tests for firewall abstraction and mitigation manager."""
 
 import platform
+
 import pytest
 
 from netsentinel.detection.models import Alert, AttackType, Severity

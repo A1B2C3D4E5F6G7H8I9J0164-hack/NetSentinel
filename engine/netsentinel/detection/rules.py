@@ -1,7 +1,7 @@
 """Rule-based intrusion and DDoS detectors."""
 
-from collections import defaultdict, deque
 import time
+from collections import defaultdict, deque
 
 from netsentinel.config import settings
 from netsentinel.flow.tracker import FlowTracker
@@ -85,9 +85,12 @@ class RuleDetector:
             if prev_mac is None:
                 if arp.sha != "00:00:00:00:00:00" and arp.spa != "0.0.0.0":
                     self._arp_table[arp.spa] = arp.sha
-            elif prev_mac != arp.sha and arp.sha != "00:00:00:00:00:00":
-                if not self._in_cooldown(AttackType.ARP_SPOOFING, arp.sha, arp.spa, now):
-                    alerts.append(
+            elif (
+                prev_mac != arp.sha
+                and arp.sha != "00:00:00:00:00:00"
+                and not self._in_cooldown(AttackType.ARP_SPOOFING, arp.sha, arp.spa, now)
+            ):
+                alerts.append(
                         Alert(
                             attack_type=AttackType.ARP_SPOOFING,
                             source_ip=arp.spa,
@@ -124,13 +127,14 @@ class RuleDetector:
                 dq = self._syn_events[pair]
                 dq.append(now)
                 self._prune_ts(dq, now - self.syn_window)
-                if len(dq) >= self.syn_threshold:
-                    if not self._in_cooldown(AttackType.SYN_FLOOD, src, dst, now):
-                        half_open = (
-                            len(flow_tracker.half_open_connections()) if flow_tracker else 0
-                        )
-                        rate = len(dq) / max(self.syn_window, 0.1)
-                        alerts.append(
+                if len(dq) >= self.syn_threshold and not self._in_cooldown(
+                    AttackType.SYN_FLOOD, src, dst, now
+                ):
+                    half_open = (
+                        len(flow_tracker.half_open_connections()) if flow_tracker else 0
+                    )
+                    rate = len(dq) / max(self.syn_window, 0.1)
+                    alerts.append(
                             Alert(
                                 attack_type=AttackType.SYN_FLOOD,
                                 source_ip=src,
@@ -159,10 +163,11 @@ class RuleDetector:
             scan_dq.append((now, tcp.dst_port))
             self._prune_pairs(scan_dq, now - self.scan_window)
             distinct_ports = {p for _, p in scan_dq}
-            if len(distinct_ports) >= self.scan_threshold:
-                if not self._in_cooldown(AttackType.PORT_SCAN, src, dst, now):
-                    sample_ports = sorted(distinct_ports)[:10]
-                    alerts.append(
+            if len(distinct_ports) >= self.scan_threshold and not self._in_cooldown(
+                AttackType.PORT_SCAN, src, dst, now
+            ):
+                sample_ports = sorted(distinct_ports)[:10]
+                alerts.append(
                         Alert(
                             attack_type=AttackType.PORT_SCAN,
                             source_ip=src,
@@ -189,10 +194,11 @@ class RuleDetector:
             dq = self._icmp_events[pair]
             dq.append(now)
             self._prune_ts(dq, now - self.icmp_window)
-            if len(dq) >= self.icmp_threshold:
-                if not self._in_cooldown(AttackType.ICMP_FLOOD, src, dst, now):
-                    rate = len(dq) / max(self.icmp_window, 0.1)
-                    alerts.append(
+            if len(dq) >= self.icmp_threshold and not self._in_cooldown(
+                AttackType.ICMP_FLOOD, src, dst, now
+            ):
+                rate = len(dq) / max(self.icmp_window, 0.1)
+                alerts.append(
                         Alert(
                             attack_type=AttackType.ICMP_FLOOD,
                             source_ip=src,
@@ -219,10 +225,11 @@ class RuleDetector:
             dq = self._udp_events[pair]
             dq.append(now)
             self._prune_ts(dq, now - self.udp_window)
-            if len(dq) >= self.udp_threshold:
-                if not self._in_cooldown(AttackType.UDP_FLOOD, src, dst, now):
-                    rate = len(dq) / max(self.udp_window, 0.1)
-                    alerts.append(
+            if len(dq) >= self.udp_threshold and not self._in_cooldown(
+                AttackType.UDP_FLOOD, src, dst, now
+            ):
+                rate = len(dq) / max(self.udp_window, 0.1)
+                alerts.append(
                         Alert(
                             attack_type=AttackType.UDP_FLOOD,
                             source_ip=src,
@@ -254,12 +261,13 @@ class RuleDetector:
                         resp_dq = self._dns_resp_events[pair]
                         resp_dq.append((now, pkt.raw_len))
                         self._prune_pairs(resp_dq, now - 5.0)
-                        if len(resp_dq) >= 3 or amp_ratio >= self.dns_ratio * 2:
-                            if not self._in_cooldown(
-                                AttackType.DNS_AMPLIFICATION, src, dst, now
-                            ):
-                                total_bytes = sum(sz for _, sz in resp_dq)
-                                alerts.append(
+                        if (
+                            len(resp_dq) >= 3 or amp_ratio >= self.dns_ratio * 2
+                        ) and not self._in_cooldown(
+                            AttackType.DNS_AMPLIFICATION, src, dst, now
+                        ):
+                            total_bytes = sum(sz for _, sz in resp_dq)
+                            alerts.append(
                                     Alert(
                                         attack_type=AttackType.DNS_AMPLIFICATION,
                                         source_ip=src,
