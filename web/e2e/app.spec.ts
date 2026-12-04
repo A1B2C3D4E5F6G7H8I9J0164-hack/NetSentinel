@@ -19,7 +19,19 @@ test("console login and dashboard render", async ({ page }) => {
   await demoBtn.click();
 
   await page.waitForURL("**/dashboard");
-  await expect(page.getByText("Packets / Sec")).toBeVisible();
-  await expect(page.getByText("2D Network Topology")).toBeVisible();
+  await expect(page.getByText("Packet throughput", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Network topology" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Attack Lab/i })).toBeVisible();
+});
+
+test("dashboard navigation stays visible on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByRole("button", { name: /Enter Local Console/i }).click();
+  await page.waitForURL("**/dashboard");
+
+  for (const label of ["Overview", "Alerts", "Topology", "Blocked IPs", "Attack lab", "Model metrics"]) {
+    const control = page.getByRole(label === "Model metrics" ? "link" : "button", { name: label });
+    await expect(control).toBeVisible();
+  }
 });

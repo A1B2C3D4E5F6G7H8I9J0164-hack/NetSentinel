@@ -19,6 +19,19 @@ export default function AlertsFeed({
 }) {
   const reducedMotion = useReducedMotion();
   const [selected, setSelected] = useState<AlertItem | null>(null);
+  const selectedContributions = Array.isArray(
+    selected?.evidence.feature_contributions
+  )
+    ? (selected.evidence.feature_contributions as {
+        feature: string;
+        value: number;
+        contribution: number;
+      }[])
+    : [];
+  const maxContribution = Math.max(
+    ...selectedContributions.map((item) => Math.abs(item.contribution)),
+    0.0001
+  );
 
   return (
     <div className="relative rounded-[10px] border border-border bg-panel p-5">
@@ -123,6 +136,38 @@ export default function AlertsFeed({
                 {selected.explanation}
               </p>
             </div>
+
+            {selected.detector === "ml" && selectedContributions.length > 0 && (
+              <div className="rounded-[8px] border border-border bg-panel p-4 mb-4">
+                <div className="font-mono text-[11px] uppercase text-text-faint mb-1.5">
+                  Random Forest · Decision Path
+                </div>
+                <p className="text-xs text-text-muted leading-relaxed mb-4">
+                  Positive values raise the model’s attack score; negative values lower it.
+                  These are path contributions, not SHAP values.
+                </p>
+                <div className="space-y-3">
+                  {selectedContributions.map((item) => (
+                    <div key={item.feature}>
+                      <div className="flex items-center justify-between gap-3 font-mono text-[11px] mb-1">
+                        <span className="text-text-secondary truncate">
+                          {item.feature} · {item.value.toLocaleString(undefined, { maximumSignificantDigits: 4 })}
+                        </span>
+                        <span className={item.contribution >= 0 ? "text-accent" : "text-text-secondary"}>
+                          {item.contribution >= 0 ? "+" : ""}{(item.contribution * 100).toFixed(1)} pp
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded bg-surface overflow-hidden">
+                        <div
+                          className={`h-full rounded ${item.contribution >= 0 ? "bg-accent" : "bg-text-muted"}`}
+                          style={{ width: `${(Math.abs(item.contribution) / maxContribution) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="rounded-[8px] border border-border bg-panel p-4 mb-6">
               <div className="font-mono text-[11px] uppercase text-text-faint mb-2">

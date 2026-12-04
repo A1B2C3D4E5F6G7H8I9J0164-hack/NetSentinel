@@ -329,7 +329,7 @@ class MLDetector:
         self._last_alert: dict[tuple[str, str], float] = {}
 
     def score_flow(self, flow: FlowRecord) -> dict:
-        """Score a single FlowRecord and return prediction + anomaly score."""
+        """Score a flow and explain the RF score through its decision paths."""
         raw_vec = np.array([flow.to_feature_vector()], dtype=float)
         vec = np.log1p(np.clip(raw_vec, 0.0, None))
         scaled = self.scaler.transform(vec)
@@ -339,6 +339,45 @@ class MLDetector:
         class_idx = int(np.argmax(probs))
         label = CLASS_LABELS[class_idx]
         confidence = float(probs[class_idx])
+        attack_class_idx = int(np.flatnonzero(self.rf_clf.classes_ == 1)[0])
+        contributions = np.zeros(len(FEATURE_NAMES), dtype=float)
+        baseline = 0.0
+
+        # Each tree's node values are class probabilities. Summing the change
+        # across each visited split gives an additive, model-faithful path
+        # explanation for the forest's attack probability.
+        for tree_model in self.rf_clf.estimators_:
+            tree = tree_model.tree_
+            path = tree_model.decision_path(scaled)
+            nodes = path.indices[path.indptr[0] : path.indptr[1]]
+
+            def attack_probability(node_idx: int) -> float:
+                counts = tree.value[node_idx][0]
+                total = float(np.sum(counts))
+                return float(counts[attack_class_idx] / total) if total else 0.0
+
+            baseline += attack_probability(int(nodes[0]))
+            for parent, child in zip(nodes, nodes[1:]):
+                feature_idx = int(tree.feature[parent])
+                if feature_idx >= 0:
+                    contributions[feature_idx] += attack_probability(int(child)) - attack_probability(int(parent))
+
+        tree_count = max(len(self.rf_clf.estimators_), 1)
+        baseline /= tree_count
+        contributions /= tree_count
+        top_contributions = sorted(
+            (
+                {
+                    "feature": FEATURE_NAMES[idx],
+                    "value": float(raw_vec[0, idx]),
+                    "contribution": round(float(contributions[idx]), 6),
+                }
+                for idx in range(len(FEATURE_NAMES))
+                if abs(contributions[idx]) > 1e-6
+            ),
+            key=lambda item: abs(item["contribution"]),
+            reverse=True,
+        )[:5]
 
         return {
             "label": label,
@@ -346,6 +385,9 @@ class MLDetector:
             "rf_confidence": confidence,
             "iso_anomaly": iso_pred == -1,
             "iso_score": iso_score,
+            "rf_attack_probability": float(probs[attack_class_idx]),
+            "rf_baseline_probability": baseline,
+            "feature_contributions": top_contributions,
         }
 
     def evaluate_flow(self, flow: FlowRecord, min_packets: int = 10) -> Alert | None:
@@ -367,6 +409,16 @@ class MLDetector:
 
         self._last_alert[pair] = now
         conf = res["rf_confidence"] if res["label"] != "BENIGN" else min(0.85, res["iso_score"])
+        leading_factors = sorted(
+            res["feature_contributions"],
+            key=lambda item: abs(item["contribution"]),
+            reverse=True,
+        )[:3]
+        factor_summary = ", ".join(
+            f"{factor['feature']} ({factor['contribution'] * 100:+.1f} pp)"
+            for factor in leading_factors
+        ) or "no dominant RF path factors"
+
         return Alert(
             attack_type=AttackType.ML_ANOMALY,
             source_ip=flow.key.src_ip,
@@ -378,13 +430,18 @@ class MLDetector:
             explanation=(
                 f"ML ensemble flagged flow {flow.key.src_ip}->{flow.key.dst_ip}:{flow.key.dst_port} "
                 f"as {res['label']} (RF confidence={res['rf_confidence']:.2f}, "
-                f"IsolationForest anomaly={res['iso_anomaly']}, pps={flow.pps:.1f})."
+                f"IsolationForest anomaly={res['iso_anomaly']}, pps={flow.pps:.1f}). "
+                f"Top RF path factors: {factor_summary}."
             ),
             evidence={
                 "predicted_class": res["label"],
                 "rf_confidence": round(res["rf_confidence"], 4),
                 "iso_anomaly": res["iso_anomaly"],
                 "iso_score": round(res["iso_score"], 4),
+                "explanation_method": "random_forest_decision_path",
+                "rf_attack_probability": round(res["rf_attack_probability"], 4),
+                "rf_baseline_probability": round(res["rf_baseline_probability"], 4),
+                "feature_contributions": res["feature_contributions"],
                 "flow_pps": round(flow.pps, 2),
                 "flow_packets": flow.packets,
             },
