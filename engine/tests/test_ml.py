@@ -1,12 +1,17 @@
 """Unit tests for CIC-IDS2017 ML detector, leakage checks, and live flow scoring."""
 
 from pathlib import Path
+
 import numpy as np
 import pytest
 from scapy.layers.inet import IP, TCP
 from scapy.layers.l2 import Ether
 
-from netsentinel.detection.ml import FEATURE_NAMES, MLDetector, check_feature_label_correlations
+from netsentinel.detection.ml import (
+    FEATURE_NAMES,
+    MLDetector,
+    check_feature_label_correlations,
+)
 from netsentinel.flow import FlowTracker
 from netsentinel.parsers import parse_packet
 

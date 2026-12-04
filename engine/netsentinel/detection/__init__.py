@@ -5,11 +5,11 @@ from .models import Alert, AttackType, Severity
 from .rules import RuleDetector
 
 __all__ = [
+    "FEATURE_NAMES",
     "Alert",
     "AttackType",
-    "Severity",
-    "RuleDetector",
     "MLDetector",
-    "FEATURE_NAMES",
+    "RuleDetector",
+    "Severity",
     "train_and_evaluate_models",
 ]
