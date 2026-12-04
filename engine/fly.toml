@@ -1,0 +1,25 @@
+app = "netsentinel-api"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PUBLIC_DEMO_MODE = "true"
+  REPLAY_MODE = "true"
+  SIMULATION_MODE = "false"
+  AUTO_BLOCK_ENABLED = "true"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"

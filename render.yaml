@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: netsentinel-api
+    runtime: docker
+    dockerfilePath: ./engine/Dockerfile
+    dockerContext: ./engine
+    healthCheckPath: /healthz
+    envVars:
+      - key: PUBLIC_DEMO_MODE
+        value: "true"
+      - key: REPLAY_MODE
+        value: "true"
+      - key: SIMULATION_MODE
+        value: "false"
+      - key: AUTO_BLOCK_ENABLED
+        value: "true"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

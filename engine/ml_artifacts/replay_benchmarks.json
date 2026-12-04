@@ -1,0 +1,42 @@
+{
+  "mode": "pcap_replay",
+  "attacks": [
+    {
+      "attack_type": "syn_flood",
+      "packets_replayed": 80,
+      "detection_latency_ms": 0.79,
+      "time_to_block_ms": 0.83
+    },
+    {
+      "attack_type": "port_scan",
+      "packets_replayed": 35,
+      "detection_latency_ms": 0.22,
+      "time_to_block_ms": 0.24
+    },
+    {
+      "attack_type": "icmp_flood",
+      "packets_replayed": 120,
+      "detection_latency_ms": 0.97,
+      "time_to_block_ms": 0.99
+    },
+    {
+      "attack_type": "udp_flood",
+      "packets_replayed": 170,
+      "detection_latency_ms": 1.59,
+      "time_to_block_ms": 1.61
+    },
+    {
+      "attack_type": "arp_spoofing",
+      "packets_replayed": 5,
+      "detection_latency_ms": 0.04,
+      "time_to_block_ms": 0.05
+    },
+    {
+      "attack_type": "dns_amplification",
+      "packets_replayed": 16,
+      "detection_latency_ms": 0.09,
+      "time_to_block_ms": 0.1
+    }
+  ],
+  "measured_at": 1796389326.424224
+}

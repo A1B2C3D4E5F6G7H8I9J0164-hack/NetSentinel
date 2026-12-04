@@ -1,0 +1,96 @@
+services:
+  victim:
+    build:
+      context: ./simulator/victim
+    container_name: netsentinel-victim
+    networks:
+      netsentinel_net:
+        ipv4_address: 172.28.0.20
+
+  attacker:
+    build:
+      context: ./simulator/attacker
+    container_name: netsentinel-attacker
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    environment:
+      - ALLOWED_SUBNET=172.28.0.0/16
+      - VICTIM_IP=172.28.0.20
+      - ATTACKER_IP=172.28.0.10
+    networks:
+      netsentinel_net:
+        ipv4_address: 172.28.0.10
+    depends_on:
+      - victim
+
+  sentinel-engine:
+    build:
+      context: ./engine
+    container_name: netsentinel-engine
+    network_mode: "service:victim"
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    environment:
+      - CAPTURE_INTERFACE=eth0
+      - FIREWALL_BACKEND=${FIREWALL_BACKEND:-iptables}
+      - AUTO_BLOCK_ENABLED=${AUTO_BLOCK_ENABLED:-true}
+      - SIMULATION_MODE=${SIMULATION_MODE:-false}
+      - VICTIM_IP=172.28.0.20
+      - ATTACKER_URL=http://172.28.0.10:9000
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+    command: ["python3", "-m", "netsentinel.cli"]
+    depends_on:
+      - victim
+
+  api:
+    build:
+      context: ./engine
+    container_name: netsentinel-api
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    ports:
+      - "8000:8000"
+    environment:
+      - CAPTURE_INTERFACE=eth0
+      - FIREWALL_BACKEND=${FIREWALL_BACKEND:-iptables}
+      - SIMULATION_MODE=${SIMULATION_MODE:-true}
+      - PROTECTED_IPS=${PROTECTED_IPS:-127.0.0.1,::1,172.28.0.1,172.28.0.20,172.28.0.30,172.28.0.40}
+      - VICTIM_IP=172.28.0.20
+      - ATTACKER_URL=http://172.28.0.10:9000
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
+    networks:
+      netsentinel_net:
+        ipv4_address: 172.28.0.30
+    depends_on:
+      - attacker
+      - victim
+
+  web:
+    build:
+      context: ./web
+    container_name: netsentinel-web
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_WS_URL=ws://localhost:8000/ws/live
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+    networks:
+      netsentinel_net:
+        ipv4_address: 172.28.0.40
+    depends_on:
+      - api
+
+networks:
+  netsentinel_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

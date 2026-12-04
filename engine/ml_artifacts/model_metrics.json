@@ -1,0 +1,180 @@
+{
+  "dataset": "CIC-IDS2017 MachineLearningCVE (Mon-Wed Train / Thu-Fri Test)",
+  "split_strategy": "Temporal day-based split (no random split, duplicates & identifiers removed)",
+  "train_samples": 250000,
+  "test_samples": 722263,
+  "classes": [
+    "BENIGN",
+    "ATTACK"
+  ],
+  "random_forest": {
+    "accuracy": 0.9264,
+    "macro_f1": 0.8556,
+    "false_positive_rate": 0.0031,
+    "per_class": {
+      "BENIGN": {
+        "precision": 0.9196,
+        "recall": 0.9969,
+        "f1": 0.9567,
+        "support": 589198
+      },
+      "ATTACK": {
+        "precision": 0.9783,
+        "recall": 0.6141,
+        "f1": 0.7546,
+        "support": 133065
+      }
+    },
+    "precision": 0.9783,
+    "recall": 0.6141,
+    "f1": 0.8556,
+    "confusion_matrix": [
+      [
+        587389,
+        1809
+      ],
+      [
+        51347,
+        81718
+      ]
+    ],
+    "unseen_attack_recall": {
+      "Bot": {
+        "total": 1229,
+        "detected": 0,
+        "recall": 0.0
+      },
+      "DDoS": {
+        "total": 127984,
+        "detected": 81353,
+        "recall": 0.6356
+      },
+      "Infiltration": {
+        "total": 34,
+        "detected": 0,
+        "recall": 0.0
+      },
+      "PortScan": {
+        "total": 1811,
+        "detected": 364,
+        "recall": 0.201
+      },
+      "Web Attack \ufffd Brute Force": {
+        "total": 1365,
+        "detected": 0,
+        "recall": 0.0
+      },
+      "Web Attack \ufffd Sql Injection": {
+        "total": 13,
+        "detected": 1,
+        "recall": 0.0769
+      },
+      "Web Attack \ufffd XSS": {
+        "total": 629,
+        "detected": 0,
+        "recall": 0.0
+      }
+    }
+  },
+  "isolation_forest": {
+    "precision": 0.3938,
+    "recall": 0.1782,
+    "f1": 0.2453,
+    "false_positive_rate": 0.0619
+  },
+  "feature_label_correlations": {
+    "duration": 0.5223,
+    "total_fwd_packets": 0.2486,
+    "total_bwd_packets": 0.2061,
+    "total_bytes": 0.1553,
+    "total_bwd_bytes": 0.3746,
+    "pkt_len_mean": 0.0386,
+    "pkt_len_std": 0.478,
+    "bwd_pkt_len_mean": 0.3815,
+    "flow_packets_s": -0.4532,
+    "flow_bytes_s": -0.3453,
+    "iat_mean": 0.514,
+    "iat_std": 0.5357,
+    "syn_flag_count": -0.0568,
+    "ack_flag_count": 0.3995,
+    "fin_flag_count": 0.4295,
+    "rst_flag_count": -0.0116,
+    "psh_flag_count": -0.1456,
+    "avg_pkt_size": 0.391
+  },
+  "feature_importance": [
+    {
+      "feature": "bwd_pkt_len_mean",
+      "importance": 0.2356
+    },
+    {
+      "feature": "avg_pkt_size",
+      "importance": 0.1909
+    },
+    {
+      "feature": "total_bwd_bytes",
+      "importance": 0.1372
+    },
+    {
+      "feature": "flow_packets_s",
+      "importance": 0.0795
+    },
+    {
+      "feature": "iat_mean",
+      "importance": 0.0617
+    },
+    {
+      "feature": "iat_std",
+      "importance": 0.0534
+    },
+    {
+      "feature": "total_bwd_packets",
+      "importance": 0.0423
+    },
+    {
+      "feature": "pkt_len_mean",
+      "importance": 0.0387
+    },
+    {
+      "feature": "duration",
+      "importance": 0.0357
+    },
+    {
+      "feature": "total_fwd_packets",
+      "importance": 0.033
+    },
+    {
+      "feature": "total_bytes",
+      "importance": 0.0319
+    },
+    {
+      "feature": "flow_bytes_s",
+      "importance": 0.0239
+    },
+    {
+      "feature": "pkt_len_std",
+      "importance": 0.02
+    },
+    {
+      "feature": "fin_flag_count",
+      "importance": 0.0072
+    },
+    {
+      "feature": "psh_flag_count",
+      "importance": 0.0048
+    },
+    {
+      "feature": "ack_flag_count",
+      "importance": 0.0026
+    },
+    {
+      "feature": "syn_flag_count",
+      "importance": 0.0017
+    },
+    {
+      "feature": "rst_flag_count",
+      "importance": 0.0
+    }
+  ],
+  "trained_at": 1796387287.2643058
+}
