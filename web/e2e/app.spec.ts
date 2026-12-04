@@ -21,5 +21,5 @@ test("console login and dashboard render", async ({ page }) => {
   await page.waitForURL("**/dashboard");
   await expect(page.getByText("Packets / Sec")).toBeVisible();
   await expect(page.getByText("2D Network Topology")).toBeVisible();
-  await expect(page.getByText(/Attack Lab/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Attack Lab/i })).toBeVisible();
 });

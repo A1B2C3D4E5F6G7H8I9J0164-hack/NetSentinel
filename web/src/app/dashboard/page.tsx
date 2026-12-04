@@ -83,9 +83,11 @@ export default function DashboardPage() {
       };
       ws.onerror = () => {
         setErrorMsg("Unable to reach NetSentinel API WebSocket.");
+        setLoading(false);
       };
       ws.onclose = () => {
         setWsConnected(false);
+        setLoading(false);
         retryTimer = setTimeout(connect, 2000);
       };
       ws.onmessage = (ev) => {

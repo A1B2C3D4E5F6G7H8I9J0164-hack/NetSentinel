@@ -11,9 +11,11 @@ export default function Topology2D({
 }) {
   if (loading) {
     return (
-      <div className="h-[340px] rounded-[10px] border border-border bg-panel p-5 animate-pulse">
-        <div className="h-3 w-40 bg-hover rounded mb-4" />
-        <div className="h-64 bg-surface rounded-[8px]" />
+      <div className="rounded-[10px] border border-border bg-panel p-5">
+        <h3 className="font-mono text-xs uppercase tracking-[0.08em] text-text-muted mb-4">
+          2D Network Topology
+        </h3>
+        <div className="h-[280px] bg-surface rounded-[8px] animate-pulse" />
       </div>
     );
   }
