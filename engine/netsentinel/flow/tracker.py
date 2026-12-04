@@ -250,16 +250,16 @@ class FlowTracker:
         expired_flows = [
             k for k, v in self.flows.items() if (ts - v.last_time) > self.flow_timeout
         ]
-        for k in expired_flows:
-            del self.flows[k]
+        for flow_key in expired_flows:
+            del self.flows[flow_key]
 
         expired_conns = [
             k
             for k, v in self.tcp_connections.items()
             if (ts - v.last_updated) > self.flow_timeout
         ]
-        for k in expired_conns:
-            del self.tcp_connections[k]
+        for conn_key in expired_conns:
+            del self.tcp_connections[conn_key]
 
         return len(expired_flows)
 

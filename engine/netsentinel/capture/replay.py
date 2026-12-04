@@ -143,7 +143,7 @@ class PcapReplayer:
     def __init__(
         self,
         pcap_dir: str | Path,
-        on_raw_packet: Callable[[bytes], None],
+        on_raw_packet: Callable[[bytes], object],
         pace_sec: float = 0.04,
     ) -> None:
         self.pcap_dir = ensure_sample_pcaps(pcap_dir)

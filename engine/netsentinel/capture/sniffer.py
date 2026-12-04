@@ -19,7 +19,7 @@ class PacketSniffer:
         self,
         interface: str | None = None,
         bpf_filter: str = "",
-        on_packet: Callable[[ParsedPacket], None] | None = None,
+        on_packet: Callable[[ParsedPacket], object] | None = None,
     ) -> None:
         self.interface = interface or self._default_interface()
         self.bpf_filter = bpf_filter
@@ -38,7 +38,7 @@ class PacketSniffer:
 
     def _handle_raw(self, pkt: object) -> None:
         try:
-            raw_bytes = bytes(pkt)  # type: ignore[arg-type]
+            raw_bytes = bytes(pkt)  # type: ignore[call-overload]
             parsed = parse_packet(raw_bytes)
             self.packets_captured += 1
             if self.on_packet is not None:
