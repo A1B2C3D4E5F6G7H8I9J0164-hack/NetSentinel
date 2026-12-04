@@ -1,6 +1,8 @@
 # NetSentinel
 
-**NetSentinel** is a real-time network intrusion detection and DDoS mitigation system featuring custom raw-byte protocol parsers, 5-tuple TCP flow tracking, rule-based + ML (Isolation Forest & Random Forest) detection, OS-agnostic firewall mitigation (`iptables`, `pfctl`, `eBPF/XDP`), Supabase persistence/auth/realtime, and a scroll-driven 3D Next.js 15 web interface.
+**NetSentinel** is a real-time network intrusion detection and DDoS mitigation system featuring custom raw-byte protocol parsers, 5-tuple TCP flow tracking, rule-based + ML (Isolation Forest & Random Forest) detection, OS-agnostic firewall mitigation (`iptables`, `pfctl`, `eBPF/XDP`), Supabase persistence/auth/realtime, and an editorial Next.js 15 web console.
+
+- **Live Demo:** https://net-sentinel-blond.vercel.app/
 
 ---
 
