@@ -107,16 +107,6 @@ export default function LandingPage() {
     gsap.ticker.lagSmoothing(0);
 
     const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>(".reveal-up").forEach((el) => {
-        gsap.from(el, {
-          y: 16,
-          opacity: 0,
-          duration: 0.6,
-          ease: "power2.out",
-          scrollTrigger: { trigger: el, start: "top 88%", once: true },
-        });
-      });
-
       if (statsRef.current) {
         const counter = { val: 0 };
         gsap.to(counter, {
@@ -169,7 +159,7 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2.5">
             <a
-              href="https://github.com/adityarana19/NetSentinel"
+              href="https://github.com/login"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-[6px] border border-border-strong bg-panel hover:bg-hover px-3.5 min-h-[44px] text-sm font-medium text-text transition-colors"
