@@ -43,8 +43,7 @@ export default function LoginPage() {
     setError(null);
     const supabase = createSupabaseBrowser();
     if (!supabase) {
-      localStorage.setItem("netsentinel_demo_auth", "1");
-      router.push("/dashboard");
+      window.location.assign("https://github.com/signup");
       return;
     }
     const { error: oauthErr } = await supabase.auth.signInWithOAuth({
