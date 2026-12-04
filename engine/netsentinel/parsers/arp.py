@@ -1,8 +1,8 @@
 """ARP (Address Resolution Protocol) raw-byte parser."""
 
-from dataclasses import dataclass
 import socket
 import struct
+from dataclasses import dataclass
 
 from .ethernet import format_mac
 

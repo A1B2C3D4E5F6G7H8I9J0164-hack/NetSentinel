@@ -1,7 +1,7 @@
 """TCP raw-byte parser."""
 
-from dataclasses import dataclass
 import struct
+from dataclasses import dataclass
 
 TCP_FIN = 0x01
 TCP_SYN = 0x02

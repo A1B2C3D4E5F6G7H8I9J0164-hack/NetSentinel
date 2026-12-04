@@ -1,7 +1,7 @@
 """Rule-based intrusion and DDoS detectors."""
 
-from collections import defaultdict, deque
 import time
+from collections import defaultdict, deque
 
 from netsentinel.config import settings
 from netsentinel.flow.tracker import FlowTracker
@@ -85,29 +85,32 @@ class RuleDetector:
             if prev_mac is None:
                 if arp.sha != "00:00:00:00:00:00" and arp.spa != "0.0.0.0":
                     self._arp_table[arp.spa] = arp.sha
-            elif prev_mac != arp.sha and arp.sha != "00:00:00:00:00:00":
-                if not self._in_cooldown(AttackType.ARP_SPOOFING, arp.sha, arp.spa, now):
-                    alerts.append(
-                        Alert(
-                            attack_type=AttackType.ARP_SPOOFING,
-                            source_ip=arp.spa,
-                            target_ip=arp.tpa,
-                            severity=Severity.CRITICAL,
-                            confidence=0.98,
-                            detector="rule",
-                            timestamp=now,
-                            explanation=(
-                                f"ARP spoofing detected for IP {arp.spa}: MAC address changed "
-                                f"from {prev_mac} to {arp.sha} (op={arp.op})."
-                            ),
-                            evidence={
-                                "ip": arp.spa,
-                                "previous_mac": prev_mac,
-                                "new_mac": arp.sha,
-                                "arp_op": arp.op,
-                            },
-                        )
+            elif (
+                prev_mac != arp.sha
+                and arp.sha != "00:00:00:00:00:00"
+                and not self._in_cooldown(AttackType.ARP_SPOOFING, arp.sha, arp.spa, now)
+            ):
+                alerts.append(
+                    Alert(
+                        attack_type=AttackType.ARP_SPOOFING,
+                        source_ip=arp.spa,
+                        target_ip=arp.tpa,
+                        severity=Severity.CRITICAL,
+                        confidence=0.98,
+                        detector="rule",
+                        timestamp=now,
+                        explanation=(
+                            f"ARP spoofing detected for IP {arp.spa}: MAC address changed "
+                            f"from {prev_mac} to {arp.sha} (op={arp.op})."
+                        ),
+                        evidence={
+                            "ip": arp.spa,
+                            "previous_mac": prev_mac,
+                            "new_mac": arp.sha,
+                            "arp_op": arp.op,
+                        },
                     )
+                )
             return alerts
 
         if pkt.ipv4 is None:
@@ -124,125 +127,129 @@ class RuleDetector:
                 dq = self._syn_events[pair]
                 dq.append(now)
                 self._prune_ts(dq, now - self.syn_window)
-                if len(dq) >= self.syn_threshold:
-                    if not self._in_cooldown(AttackType.SYN_FLOOD, src, dst, now):
-                        half_open = (
-                            len(flow_tracker.half_open_connections()) if flow_tracker else 0
+                if len(dq) >= self.syn_threshold and not self._in_cooldown(
+                    AttackType.SYN_FLOOD, src, dst, now
+                ):
+                    half_open = (
+                        len(flow_tracker.half_open_connections()) if flow_tracker else 0
+                    )
+                    rate = len(dq) / max(self.syn_window, 0.1)
+                    alerts.append(
+                        Alert(
+                            attack_type=AttackType.SYN_FLOOD,
+                            source_ip=src,
+                            target_ip=dst,
+                            severity=Severity.CRITICAL,
+                            confidence=min(0.99, 0.80 + (len(dq) / (self.syn_threshold * 5))),
+                            detector="rule",
+                            timestamp=now,
+                            explanation=(
+                                f"SYN flood from {src} targeting {dst}: {len(dq)} SYN packets "
+                                f"observed in {self.syn_window:.1f}s ({rate:.1f} SYN/s), "
+                                f"{half_open} half-open TCP connections."
+                            ),
+                            evidence={
+                                "syn_count": len(dq),
+                                "window_sec": self.syn_window,
+                                "syn_rate_pps": round(rate, 2),
+                                "half_open_connections": half_open,
+                                "dst_port": tcp.dst_port,
+                            },
                         )
-                        rate = len(dq) / max(self.syn_window, 0.1)
-                        alerts.append(
-                            Alert(
-                                attack_type=AttackType.SYN_FLOOD,
-                                source_ip=src,
-                                target_ip=dst,
-                                severity=Severity.CRITICAL,
-                                confidence=min(0.99, 0.80 + (len(dq) / (self.syn_threshold * 5))),
-                                detector="rule",
-                                timestamp=now,
-                                explanation=(
-                                    f"SYN flood from {src} targeting {dst}: {len(dq)} SYN packets "
-                                    f"observed in {self.syn_window:.1f}s ({rate:.1f} SYN/s), "
-                                    f"{half_open} half-open TCP connections."
-                                ),
-                                evidence={
-                                    "syn_count": len(dq),
-                                    "window_sec": self.syn_window,
-                                    "syn_rate_pps": round(rate, 2),
-                                    "half_open_connections": half_open,
-                                    "dst_port": tcp.dst_port,
-                                },
-                            )
-                        )
+                    )
 
             # Port scan: track distinct destination ports contacted by src -> dst
             scan_dq = self._scan_events[pair]
             scan_dq.append((now, tcp.dst_port))
             self._prune_pairs(scan_dq, now - self.scan_window)
             distinct_ports = {p for _, p in scan_dq}
-            if len(distinct_ports) >= self.scan_threshold:
-                if not self._in_cooldown(AttackType.PORT_SCAN, src, dst, now):
-                    sample_ports = sorted(distinct_ports)[:10]
-                    alerts.append(
-                        Alert(
-                            attack_type=AttackType.PORT_SCAN,
-                            source_ip=src,
-                            target_ip=dst,
-                            severity=Severity.HIGH,
-                            confidence=min(0.97, 0.78 + len(distinct_ports) / 100.0),
-                            detector="rule",
-                            timestamp=now,
-                            explanation=(
-                                f"Port scan from {src} against {dst}: probed {len(distinct_ports)} "
-                                f"distinct TCP ports in {self.scan_window:.1f}s "
-                                f"(sample: {sample_ports})."
-                            ),
-                            evidence={
-                                "distinct_ports": len(distinct_ports),
-                                "window_sec": self.scan_window,
-                                "sample_ports": sample_ports,
-                            },
-                        )
+            if len(distinct_ports) >= self.scan_threshold and not self._in_cooldown(
+                AttackType.PORT_SCAN, src, dst, now
+            ):
+                sample_ports = sorted(distinct_ports)[:10]
+                alerts.append(
+                    Alert(
+                        attack_type=AttackType.PORT_SCAN,
+                        source_ip=src,
+                        target_ip=dst,
+                        severity=Severity.HIGH,
+                        confidence=min(0.97, 0.78 + len(distinct_ports) / 100.0),
+                        detector="rule",
+                        timestamp=now,
+                        explanation=(
+                            f"Port scan from {src} against {dst}: probed {len(distinct_ports)} "
+                            f"distinct TCP ports in {self.scan_window:.1f}s "
+                            f"(sample: {sample_ports})."
+                        ),
+                        evidence={
+                            "distinct_ports": len(distinct_ports),
+                            "window_sec": self.scan_window,
+                            "sample_ports": sample_ports,
+                        },
                     )
+                )
 
         # 3. ICMP flood
         if pkt.icmp is not None:
             dq = self._icmp_events[pair]
             dq.append(now)
             self._prune_ts(dq, now - self.icmp_window)
-            if len(dq) >= self.icmp_threshold:
-                if not self._in_cooldown(AttackType.ICMP_FLOOD, src, dst, now):
-                    rate = len(dq) / max(self.icmp_window, 0.1)
-                    alerts.append(
-                        Alert(
-                            attack_type=AttackType.ICMP_FLOOD,
-                            source_ip=src,
-                            target_ip=dst,
-                            severity=Severity.HIGH,
-                            confidence=0.93,
-                            detector="rule",
-                            timestamp=now,
-                            explanation=(
-                                f"ICMP flood from {src} to {dst}: {len(dq)} ICMP packets "
-                                f"in {self.icmp_window:.1f}s ({rate:.1f} pkt/s)."
-                            ),
-                            evidence={
-                                "icmp_count": len(dq),
-                                "window_sec": self.icmp_window,
-                                "icmp_rate_pps": round(rate, 2),
-                                "icmp_type": pkt.icmp.type,
-                            },
-                        )
+            if len(dq) >= self.icmp_threshold and not self._in_cooldown(
+                AttackType.ICMP_FLOOD, src, dst, now
+            ):
+                rate = len(dq) / max(self.icmp_window, 0.1)
+                alerts.append(
+                    Alert(
+                        attack_type=AttackType.ICMP_FLOOD,
+                        source_ip=src,
+                        target_ip=dst,
+                        severity=Severity.HIGH,
+                        confidence=0.93,
+                        detector="rule",
+                        timestamp=now,
+                        explanation=(
+                            f"ICMP flood from {src} to {dst}: {len(dq)} ICMP packets "
+                            f"in {self.icmp_window:.1f}s ({rate:.1f} pkt/s)."
+                        ),
+                        evidence={
+                            "icmp_count": len(dq),
+                            "window_sec": self.icmp_window,
+                            "icmp_rate_pps": round(rate, 2),
+                            "icmp_type": pkt.icmp.type,
+                        },
                     )
+                )
 
         # 4. UDP flood & 5. DNS amplification
         if pkt.udp is not None:
             dq = self._udp_events[pair]
             dq.append(now)
             self._prune_ts(dq, now - self.udp_window)
-            if len(dq) >= self.udp_threshold:
-                if not self._in_cooldown(AttackType.UDP_FLOOD, src, dst, now):
-                    rate = len(dq) / max(self.udp_window, 0.1)
-                    alerts.append(
-                        Alert(
-                            attack_type=AttackType.UDP_FLOOD,
-                            source_ip=src,
-                            target_ip=dst,
-                            severity=Severity.HIGH,
-                            confidence=0.92,
-                            detector="rule",
-                            timestamp=now,
-                            explanation=(
-                                f"UDP flood from {src} to {dst}:{pkt.udp.dst_port}: "
-                                f"{len(dq)} UDP datagrams in {self.udp_window:.1f}s ({rate:.1f} pkt/s)."
-                            ),
-                            evidence={
-                                "udp_count": len(dq),
-                                "window_sec": self.udp_window,
-                                "udp_rate_pps": round(rate, 2),
-                                "dst_port": pkt.udp.dst_port,
-                            },
-                        )
+            if len(dq) >= self.udp_threshold and not self._in_cooldown(
+                AttackType.UDP_FLOOD, src, dst, now
+            ):
+                rate = len(dq) / max(self.udp_window, 0.1)
+                alerts.append(
+                    Alert(
+                        attack_type=AttackType.UDP_FLOOD,
+                        source_ip=src,
+                        target_ip=dst,
+                        severity=Severity.HIGH,
+                        confidence=0.92,
+                        detector="rule",
+                        timestamp=now,
+                        explanation=(
+                            f"UDP flood from {src} to {dst}:{pkt.udp.dst_port}: "
+                            f"{len(dq)} UDP datagrams in {self.udp_window:.1f}s ({rate:.1f} pkt/s)."
+                        ),
+                        evidence={
+                            "udp_count": len(dq),
+                            "window_sec": self.udp_window,
+                            "udp_rate_pps": round(rate, 2),
+                            "dst_port": pkt.udp.dst_port,
+                        },
                     )
+                )
 
             if pkt.dns is not None:
                 if not pkt.dns.is_response:
@@ -254,32 +261,34 @@ class RuleDetector:
                         resp_dq = self._dns_resp_events[pair]
                         resp_dq.append((now, pkt.raw_len))
                         self._prune_pairs(resp_dq, now - 5.0)
-                        if len(resp_dq) >= 3 or amp_ratio >= self.dns_ratio * 2:
-                            if not self._in_cooldown(
+                        if (
+                            (len(resp_dq) >= 3 or amp_ratio >= self.dns_ratio * 2)
+                            and not self._in_cooldown(
                                 AttackType.DNS_AMPLIFICATION, src, dst, now
-                            ):
-                                total_bytes = sum(sz for _, sz in resp_dq)
-                                alerts.append(
-                                    Alert(
-                                        attack_type=AttackType.DNS_AMPLIFICATION,
-                                        source_ip=src,
-                                        target_ip=dst,
-                                        severity=Severity.CRITICAL,
-                                        confidence=0.94,
-                                        detector="rule",
-                                        timestamp=now,
-                                        explanation=(
-                                            f"DNS amplification detected from {src} to {dst}: "
-                                            f"{pkt.raw_len}-byte DNS response ({amp_ratio:.1f}x query size, "
-                                            f"{len(resp_dq)} large responses / {total_bytes} bytes in 5s)."
-                                        ),
-                                        evidence={
-                                            "response_bytes": pkt.raw_len,
-                                            "query_bytes": q_size,
-                                            "amplification_ratio": round(amp_ratio, 2),
-                                            "burst_count": len(resp_dq),
-                                        },
-                                    )
+                            )
+                        ):
+                            total_bytes = sum(sz for _, sz in resp_dq)
+                            alerts.append(
+                                Alert(
+                                    attack_type=AttackType.DNS_AMPLIFICATION,
+                                    source_ip=src,
+                                    target_ip=dst,
+                                    severity=Severity.CRITICAL,
+                                    confidence=0.94,
+                                    detector="rule",
+                                    timestamp=now,
+                                    explanation=(
+                                        f"DNS amplification detected from {src} to {dst}: "
+                                        f"{pkt.raw_len}-byte DNS response ({amp_ratio:.1f}x query size, "
+                                        f"{len(resp_dq)} large responses / {total_bytes} bytes in 5s)."
+                                    ),
+                                    evidence={
+                                        "response_bytes": pkt.raw_len,
+                                        "query_bytes": q_size,
+                                        "amplification_ratio": round(amp_ratio, 2),
+                                        "burst_count": len(resp_dq),
+                                    },
                                 )
+                            )
 
         return alerts

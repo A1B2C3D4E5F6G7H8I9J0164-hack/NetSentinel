@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import time
+from dataclasses import dataclass
 
 from netsentinel.config import settings
 from netsentinel.detection.models import Alert, Severity
@@ -16,6 +16,7 @@ SEVERITY_ORDER = {
     Severity.HIGH: 2,
     Severity.CRITICAL: 3,
 }
+DEFAULT_MIN_SEVERITY = Severity(settings.auto_block_min_severity)
 
 
 @dataclass(slots=True)
@@ -47,7 +48,7 @@ class MitigationManager:
         self,
         backend: FirewallBackend | None = None,
         auto_block_enabled: bool = settings.auto_block_enabled,
-        min_severity: Severity = Severity(settings.auto_block_min_severity),
+        min_severity: Severity = DEFAULT_MIN_SEVERITY,
         default_ttl_seconds: int = settings.auto_block_ttl_seconds,
         protected_ips: set[str] | None = None,
     ) -> None:
