@@ -158,15 +158,13 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <a
-              href="https://github.com/signup"
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/login"
               className="inline-flex items-center gap-2 rounded-[6px] border border-border-strong bg-panel hover:bg-hover px-3.5 min-h-[44px] text-sm font-medium text-text transition-colors"
             >
               <Github className="h-4 w-4" strokeWidth={1.6} />
               <span className="hidden sm:inline">GitHub</span>
-            </a>
+            </Link>
             <Link
               href="/dashboard"
               className="inline-flex items-center rounded-[6px] bg-accent hover:opacity-90 px-4 min-h-[44px] text-sm font-medium text-bg transition-opacity"
