@@ -159,7 +159,7 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2.5">
             <a
-              href="https://github.com/login"
+              href="https://github.com/signup"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-[6px] border border-border-strong bg-panel hover:bg-hover px-3.5 min-h-[44px] text-sm font-medium text-text transition-colors"
