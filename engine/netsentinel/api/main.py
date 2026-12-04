@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import asyncio
-from collections import defaultdict, deque
-from contextlib import asynccontextmanager
 import json
 import logging
-from pathlib import Path
 import time
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -213,5 +221,5 @@ async def websocket_live(websocket: WebSocket) -> None:
             }
             await websocket.send_json(payload)
             await asyncio.sleep(0.5)
-    except (WebSocketDisconnect, RuntimeError, Exception):
+    except (WebSocketDisconnect, RuntimeError):
         return

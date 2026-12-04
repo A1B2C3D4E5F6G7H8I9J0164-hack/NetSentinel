@@ -4,12 +4,26 @@ from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
+from pathlib import Path
 
-from scapy.all import ARP, DNS, DNSQR, DNSRR, Ether, ICMP, IP, Raw, TCP, UDP, rdpcap, wrpcap  # type: ignore
+from scapy.all import (  # type: ignore
+    ARP,
+    DNS,
+    DNSQR,
+    DNSRR,
+    ICMP,
+    IP,
+    TCP,
+    UDP,
+    Ether,
+    Raw,
+    rdpcap,
+    wrpcap,
+)
+from scapy.error import Scapy_Exception
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +143,7 @@ class PcapReplayer:
     def __init__(
         self,
         pcap_dir: str | Path,
-        on_raw_packet: Callable[[bytes], None],
+        on_raw_packet: Callable[[bytes], object],
         pace_sec: float = 0.04,
     ) -> None:
         self.pcap_dir = ensure_sample_pcaps(pcap_dir)
@@ -153,7 +167,7 @@ class PcapReplayer:
             fpath = self.pcap_dir / fname
             try:
                 pkts = rdpcap(str(fpath))
-            except Exception as exc:
+            except (OSError, EOFError, Scapy_Exception) as exc:
                 logger.warning("Failed reading %s: %s", fpath, exc)
                 time.sleep(1.0)
                 continue

@@ -1,7 +1,7 @@
 """Unified packet parser dispatching from raw Ethernet bytes."""
 
-from dataclasses import dataclass
 import time
+from dataclasses import dataclass
 
 from .arp import ARPHeader, parse_arp
 from .dns import DNSMessage, parse_dns

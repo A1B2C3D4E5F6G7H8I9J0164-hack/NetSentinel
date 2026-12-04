@@ -1,6 +1,5 @@
 """Integration tests: launch each attack type and assert alerts, auto-blocks, REST, and WebSocket."""
 
-import time
 from fastapi.testclient import TestClient
 
 from netsentinel.api.main import app, service

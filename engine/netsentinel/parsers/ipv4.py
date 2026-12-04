@@ -1,8 +1,8 @@
 """IPv4 raw-byte parser."""
 
-from dataclasses import dataclass
 import socket
 import struct
+from dataclasses import dataclass
 
 IP_PROTO_ICMP = 1
 IP_PROTO_TCP = 6

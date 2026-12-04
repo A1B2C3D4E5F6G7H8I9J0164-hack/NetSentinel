@@ -11,12 +11,12 @@ from .firewall import (
 from .manager import BlockedIPEntry, MitigationManager
 
 __all__ = [
+    "BlockedIPEntry",
+    "DryRunBackend",
     "FirewallBackend",
     "IptablesBackend",
+    "MitigationManager",
     "PfBackend",
     "XdpBackend",
-    "DryRunBackend",
     "detect_firewall_backend",
-    "BlockedIPEntry",
-    "MitigationManager",
 ]

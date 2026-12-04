@@ -1,6 +1,7 @@
 """Pydantic schemas for FastAPI REST endpoints."""
 
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 

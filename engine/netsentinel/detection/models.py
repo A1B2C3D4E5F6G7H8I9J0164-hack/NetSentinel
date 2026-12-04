@@ -1,9 +1,9 @@
 """Alert data models for rule-based and ML detection."""
 
-from dataclasses import dataclass, field
-from enum import Enum
 import time
 import uuid
+from dataclasses import dataclass, field
+from enum import Enum
 
 
 class Severity(str, Enum):
