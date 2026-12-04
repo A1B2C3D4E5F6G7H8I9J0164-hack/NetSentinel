@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections import Counter, deque
 import random
 import threading
 import time
-from typing import Callable
+from collections import Counter, deque
+from collections.abc import Callable
 
-from scapy.all import Ether, ICMP, IP, Raw, TCP, UDP  # type: ignore
+from scapy.all import ICMP, IP, TCP, UDP, Ether, Raw  # type: ignore
 
 from netsentinel.config import settings
 from netsentinel.detection import Alert, MLDetector, RuleDetector

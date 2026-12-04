@@ -5,19 +5,19 @@ rule + ML detection, mitigation, and real-time telemetry aggregation.
 from __future__ import annotations
 
 import asyncio
-from collections import Counter, deque
+import json
 import logging
-from pathlib import Path
 import random
 import threading
 import time
+from collections import Counter, deque
+from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
-from scapy.all import ARP, DNS, DNSQR, DNSRR, Ether, ICMP, IP, Raw, TCP, UDP  # type: ignore
+from scapy.all import ARP, DNS, DNSQR, DNSRR, ICMP, IP, TCP, UDP, Ether, Raw  # type: ignore
 
-from datetime import datetime, timezone
-import json
-from netsentinel.capture.replay import PcapReplayer, ensure_sample_pcaps
+from netsentinel.capture.replay import PcapReplayer
 from netsentinel.capture.sniffer import PacketSniffer
 from netsentinel.config import settings
 from netsentinel.detection import MLDetector, RuleDetector
@@ -147,7 +147,7 @@ class NetSentinelService:
                 self.talker_bytes[pkt.src_ip] += pkt.raw_len
 
             # Record compact trace row for live hero/console trace stream
-            ts_str = datetime.fromtimestamp(pkt.timestamp, tz=timezone.utc).strftime("%H:%M:%S.%f")[:-3]
+            ts_str = datetime.fromtimestamp(pkt.timestamp, tz=UTC).strftime("%H:%M:%S.%f")[:-3]
             src_str = f"{pkt.src_ip or pkt.ethernet.src_mac}:{pkt.src_port}" if pkt.src_port else (pkt.src_ip or pkt.ethernet.src_mac)
             dst_str = f"{pkt.dst_ip or pkt.ethernet.dst_mac}:{pkt.dst_port}" if pkt.dst_port else (pkt.dst_ip or pkt.ethernet.dst_mac)
             flags_str = " ".join(pkt.tcp.flag_names()) if pkt.tcp else (
@@ -297,7 +297,7 @@ class NetSentinelService:
                     },
                 )
                 remote_ok = resp.status_code == 200
-        except Exception:
+        except httpx.HTTPError:
             remote_ok = False
 
         # In simulation mode (or when running locally without Docker), inject Scapy frames

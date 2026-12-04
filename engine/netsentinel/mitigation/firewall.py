@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 import ipaddress
 import logging
 import os
 import platform
 import shutil
 import subprocess
+from abc import ABC, abstractmethod
 
 logger = logging.getLogger(__name__)
 

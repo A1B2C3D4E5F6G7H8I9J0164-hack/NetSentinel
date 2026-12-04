@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import logging
+from datetime import UTC, datetime
+
 import httpx
 
 from netsentinel.config import settings
@@ -43,7 +44,7 @@ class SupabasePersistence:
                 )
                 if resp.status_code >= 400:
                     logger.debug("Supabase insert %s failed (%s): %s", table, resp.status_code, resp.text)
-        except Exception as exc:
+        except httpx.HTTPError as exc:
             logger.debug("Supabase unavailable (%s): %s", table, exc)
 
     async def insert_alert(self, alert_dict: dict) -> None:
@@ -68,9 +69,9 @@ class SupabasePersistence:
         payload = {
             "ip": entry_dict["ip"],
             "reason": entry_dict["reason"],
-            "blocked_at": datetime.fromtimestamp(entry_dict["blocked_at"], tz=timezone.utc).isoformat(),
+            "blocked_at": datetime.fromtimestamp(entry_dict["blocked_at"], tz=UTC).isoformat(),
             "expires_at": (
-                datetime.fromtimestamp(entry_dict["expires_at"], tz=timezone.utc).isoformat()
+                datetime.fromtimestamp(entry_dict["expires_at"], tz=UTC).isoformat()
                 if entry_dict.get("expires_at")
                 else None
             ),
@@ -86,7 +87,7 @@ class SupabasePersistence:
                     headers=self._headers("resolution=merge-duplicates,return=minimal"),
                     json=payload,
                 )
-        except Exception as exc:
+        except httpx.HTTPError as exc:
             logger.debug("Supabase upsert blocked_ips failed: %s", exc)
 
     async def mark_unblocked(self, ip: str) -> None:
@@ -99,7 +100,7 @@ class SupabasePersistence:
                     headers=self._headers(),
                     json={"active": False},
                 )
-        except Exception as exc:
+        except httpx.HTTPError as exc:
             logger.debug("Supabase mark_unblocked failed: %s", exc)
 
     async def insert_attack_run(
@@ -118,7 +119,7 @@ class SupabasePersistence:
     async def insert_flow_summary(
         self, total_packets: int, total_bytes: int, active_flows: int, protocol_counts: dict, top_talkers: list
     ) -> None:
-        now = datetime.now(tz=timezone.utc).replace(second=0, microsecond=0).isoformat()
+        now = datetime.now(tz=UTC).replace(second=0, microsecond=0).isoformat()
         await self._post(
             "flows_summary",
             {

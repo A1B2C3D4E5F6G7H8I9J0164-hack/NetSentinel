@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import platform
 import threading
-from typing import Callable
+from collections.abc import Callable
 
 from netsentinel.parsers.packet import ParsedPacket, parse_packet
 
@@ -43,7 +43,7 @@ class PacketSniffer:
             self.packets_captured += 1
             if self.on_packet is not None:
                 self.on_packet(parsed)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             self.parse_errors += 1
             logger.debug("Packet parse error: %s", exc)
 
@@ -76,7 +76,7 @@ class PacketSniffer:
                 "Running in passive/simulator mode.",
                 self.interface,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             logger.warning("Sniffer stopped (%s): %s", self.interface, exc)
 
     def stop(self) -> None:

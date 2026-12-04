@@ -1,7 +1,7 @@
 """ICMP raw-byte parser."""
 
-from dataclasses import dataclass
 import struct
+from dataclasses import dataclass
 
 ICMP_ECHO_REPLY = 0
 ICMP_DEST_UNREACHABLE = 3

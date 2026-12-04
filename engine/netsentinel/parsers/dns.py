@@ -1,8 +1,8 @@
 """DNS (RFC 1035) raw-byte parser with name compression support."""
 
-from dataclasses import dataclass, field
 import socket
 import struct
+from dataclasses import dataclass, field
 
 
 @dataclass(slots=True, frozen=True)

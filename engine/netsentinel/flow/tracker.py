@@ -1,12 +1,13 @@
 """5-tuple flow tracking with per-flow statistical features."""
 
-from collections import deque
-from dataclasses import dataclass, field
 import math
 import time
+from collections import deque
+from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from netsentinel.parsers.packet import ParsedPacket
+
 from .tcp_state import TCPConnectionStateMachine, TCPState
 
 

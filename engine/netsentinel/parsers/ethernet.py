@@ -1,7 +1,7 @@
 """Ethernet II (and optional 802.1Q VLAN) raw-byte parser."""
 
-from dataclasses import dataclass
 import struct
+from dataclasses import dataclass
 
 ETHERTYPE_IPV4 = 0x0800
 ETHERTYPE_ARP = 0x0806
