@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import joblib
@@ -351,16 +352,16 @@ class MLDetector:
             path = tree_model.decision_path(scaled)
             nodes = path.indices[path.indptr[0] : path.indptr[1]]
 
-            def attack_probability(node_idx: int) -> float:
-                counts = tree.value[node_idx][0]
+            def attack_probability(tree_model, node_idx: int) -> float:
+                counts = tree_model.tree_.value[node_idx][0]
                 total = float(np.sum(counts))
                 return float(counts[attack_class_idx] / total) if total else 0.0
 
-            baseline += attack_probability(int(nodes[0]))
-            for parent, child in zip(nodes, nodes[1:]):
+            baseline += attack_probability(tree_model, int(nodes[0]))
+            for parent, child in pairwise(nodes):
                 feature_idx = int(tree.feature[parent])
                 if feature_idx >= 0:
-                    contributions[feature_idx] += attack_probability(int(child)) - attack_probability(int(parent))
+                    contributions[feature_idx] += attack_probability(tree_model, int(child)) - attack_probability(tree_model, int(parent))
 
         tree_count = max(len(self.rf_clf.estimators_), 1)
         baseline /= tree_count
