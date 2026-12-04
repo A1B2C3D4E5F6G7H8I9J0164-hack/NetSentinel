@@ -8,6 +8,7 @@ import json
 import time
 from itertools import pairwise
 from pathlib import Path
+from typing import TypedDict
 
 import joblib
 import numpy as np
@@ -91,6 +92,12 @@ TEST_FILES = [
 ]
 
 CLASS_LABELS = ["BENIGN", "ATTACK"]
+
+
+class FeatureContribution(TypedDict):
+    feature: str
+    value: float
+    contribution: float
 
 
 def _load_and_clean_csvs(data_dir: Path, filenames: list[str]) -> pd.DataFrame:
@@ -366,8 +373,7 @@ class MLDetector:
         tree_count = max(len(self.rf_clf.estimators_), 1)
         baseline /= tree_count
         contributions /= tree_count
-        top_contributions = sorted(
-            (
+        contribution_rows: list[FeatureContribution] = [
                 {
                     "feature": FEATURE_NAMES[idx],
                     "value": float(raw_vec[0, idx]),
@@ -375,7 +381,9 @@ class MLDetector:
                 }
                 for idx in range(len(FEATURE_NAMES))
                 if abs(contributions[idx]) > 1e-6
-            ),
+        ]
+        top_contributions = sorted(
+            contribution_rows,
             key=lambda item: abs(item["contribution"]),
             reverse=True,
         )[:5]
